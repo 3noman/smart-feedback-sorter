@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Feedback Sorter</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      color: #222;
+    }
+
+    .container {
+      max-width: 650px;
+      margin: auto;
+      background: white;
+      padding: 32px;
+      border-radius: 14px;
+      box-shadow: 0 5px 25px rgba(0,0,0,0.07);
+    }
+
+    h1 {
+      margin-top: 0;
+      color: #1d3557;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      margin: 18px 0 7px;
+      font-weight: bold;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 22px;
+      padding: 14px;
+      background: #1d6b55;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 18px;
+      color: #555;
+    }
+
+    #result {
+      display: none;
+      margin-top: 25px;
+      padding: 20px;
+      background: #f1f8f5;
+      border-radius: 9px;
+    }
+
+    .result-row {
+      margin: 12px 0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 10px;
+      background: #dceee6;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+
+    .error {
+      color: #b42318;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>Smart Feedback Sorter</h1>
+    <p class="subtitle">
+      Share your feedback. Our AI will analyze and categorize it.
+    </p>
+
+    <form id="feedbackForm">
+      <label for="name">Your Name</label>
+      <input id="name" type="text" required>
+
+      <label for="email">Email Address</label>
+      <input id="email" type="email" required>
+
+      <label for="message">Feedback Message</label>
+      <textarea id="message" required
+        placeholder="Write your feedback here..."></textarea>
+
+      <button id="submitBtn" type="submit">
+        Submit Feedback
+      </button>
+    </form>
+
+    <p id="status" role="status"></p>
+
+    <section id="result">
+      <h2>AI Analysis Result</h2>
+
+      <div class="result-row">
+        Sentiment: <span id="sentiment" class="badge"></span>
+      </div>
+
+      <div class="result-row">
+        Category: <span id="category" class="badge"></span>
+      </div>
+
+      <div class="result-row">
+        Urgency: <span id="urgency" class="badge"></span>
+      </div>
+
+      <div class="result-row">
+        Summary: <span id="summary"></span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Change this URL when switching to the production webhook.
+    const WEBHOOK_URL =
+      "http://localhost:5678/webhook-test/feedback";
+
+    const form = document.getElementById("feedbackForm");
+    const button = document.getElementById("submitBtn");
+    const statusBox = document.getElementById("status");
+    const resultBox = document.getElementById("result");
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      resultBox.style.display = "none";
+      statusBox.className = "";
+      statusBox.textContent = "Analyzing your feedback...";
+      button.disabled = true;
+      button.textContent = "Please wait...";
+
+      const data = {
+        name: document.getElementById("name").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        message: document.getElementById("message").value.trim()
+      };
+
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error || "The workflow could not process your feedback."
+          );
+        }
+
+        document.getElementById("sentiment").textContent =
+          result.sentiment || "Not provided";
+
+        document.getElementById("category").textContent =
+          result.category || "Not provided";
+
+        document.getElementById("urgency").textContent =
+          result.urgency || "Not provided";
+
+        document.getElementById("summary").textContent =
+          result.summary || "Not provided";
+
+        resultBox.style.display = "block";
+        statusBox.textContent = "Your feedback was analyzed successfully.";
+
+      } catch (error) {
+        statusBox.className = "error";
+        statusBox.textContent =
+          "Unable to process feedback: " + error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Submit Feedback";
+      }
+    });
+  </script>
+</body>
+</html>
